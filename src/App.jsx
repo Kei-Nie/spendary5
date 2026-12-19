@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import './App.css'
+import Account from './Account'
 
 const categories = [
   { id: 'food', name: '餐饮', color: '#DE8E79', icon: '◡' },
@@ -93,6 +94,7 @@ function App() {
       <header className="site-header">
         <a className="brand" href="#" aria-label="Spendary 首页"><span className="brand-mark" aria-hidden="true"><i /><i /><i /></span>Spendary<span className="brand-period">.</span></a>
         <span className="header-note">把日常，记成风景</span>
+        <Account />
       </header>
 
       <main>
