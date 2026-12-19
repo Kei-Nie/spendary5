@@ -13,7 +13,7 @@ cp .env.example .env.local
 npm run dev
 ```
 
-消费记录保存在当前浏览器的 localStorage 中，不上传到服务器。不同域名、浏览器和设备之间不会同步。清除浏览器站点数据会删除记录。
+消费记录保存在 Supabase 的 `public.expenses` 中。不同浏览器登录同一账号后，刷新或点击「同步记录」可读取同一天的云端数据。页面重新获得焦点时也会同步。未登录时不能读取、添加或删除消费。
 
 ## 构建与检查
 
@@ -40,6 +40,10 @@ Vite 的 base 为 `/spendary5/`，开发和预览时访问终端显示地址下�
 
 客户端仅使用 project URL 和 publishable key，不需要 service role 或 secret key。配置使用 `VITE_SUPABASE_URL` 和 `VITE_SUPABASE_PUBLISHABLE_KEY`，源码没有默认凭据。GitHub Actions 从同名 repository variables 读取配置，在构建时注入。Vite 会将这些公开配置写入浏览器资源；绝不能填入 secret key 或 service-role key。缺失配置或填写非 publishable key 时，构建会失败。
 
-账号功能不改变消费存储：消费继续保存在 `spendary.expenses.v1`，同一浏览器中的账号共用这些记录。Supabase 已有 expenses table 及 owner 权限，但当前前端尚未连接这张表，没有消费云同步。退出仅退出当前浏览器的会话。
+消费通过当前用户会话读取、插入和删除。`owner_id` 与 `created_at` 由数据库生成；前端不提交 owner_id，也不使用 UPDATE/upsert。读取与删除同时使用 owner 条件，数据库 RLS 继续强制用户隔离。退出或切换账号会卸载旧账号日记，取消旧读取请求并清空界面。退出仅退出当前浏览器的会话。
+
+保留旧的 `spendary.expenses.v1` localStorage 数据，不再读取、写入或自动导入这些消费。旧数据没有账号归属，不能自动混入任何账号。
+
+数据库字段映射：`expense_date` 对应日记日期，`created_at` 格式化为当前浏览器的本地时间；兼容数据库中的娱乐、生活分类。消费查询按天分页读取，避免默认行数上限截断总额。
 
 密码恢复入口为 `/spendary5/?reset-password=1`。支持验证此项目的重置邮件链接并设置新密码。完整邮件链接和密码不得写入日志或提交到仓库。

@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
+import { useAuth } from './useAuth'
 import { supabase } from './lib/supabase'
 import './Account.css'
 
@@ -20,8 +21,7 @@ function authMessage(error) {
 }
 
 export default function Account() {
-  const [session, setSession] = useState(null)
-  const [ready, setReady] = useState(false)
+  const { user, ready, error: sessionError } = useAuth()
   const [mode, setMode] = useState('login')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -33,29 +33,6 @@ export default function Account() {
   const dialogRef = useRef(null)
   const busyRef = useRef(false)
   const confirmationRef = useRef(null)
-
-  useEffect(() => {
-    let active = true
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, nextSession) => {
-      if (active) {
-        setSession(nextSession)
-        setReady(true)
-        if (nextSession) dialogRef.current?.close()
-      }
-    })
-    supabase.auth.getSession().then(({ error: sessionError }) => {
-      if (active && sessionError) {
-        setHeaderMessage('登录状态读取失败，请重新登录。')
-        setReady(true)
-      }
-    }).catch(() => {
-      if (active) {
-        setHeaderMessage('登录状态读取失败，请重新登录。')
-        setReady(true)
-      }
-    })
-    return () => { active = false; subscription.unsubscribe() }
-  }, [])
 
   function clearPasswords() {
     setPassword('')
@@ -102,7 +79,6 @@ export default function Account() {
       }
       clearPasswords()
       if (data.session) {
-        setSession(data.session)
         setHeaderMessage(mode === 'signup' ? '账号创建成功，已登录。' : '已登录。')
         dialogRef.current.close()
       } else if (mode === 'signup') {
@@ -128,7 +104,6 @@ export default function Account() {
         setHeaderMessage('退出失败，请检查网络后重试。')
         return
       }
-      setSession(null)
       clearPasswords()
       setHeaderMessage('已退出登录。')
     } catch {
@@ -141,8 +116,8 @@ export default function Account() {
 
   return (
     <div className="account-area">
-      {session ? <><span className="account-email" title={session.user.email}>{session.user.email}</span><button className="account-button" disabled={busy} onClick={signOut}>{busy ? '正在退出…' : '退出登录'}</button></> : <button className="account-button" disabled={!ready} onClick={openAccount}>{ready ? '登录 / 创建账号' : '正在读取账号…'}</button>}
-      <span className="account-status" role="status">{headerMessage}</span>
+      {user ? <><span className="account-email" title={user.email}>{user.email}</span><button className="account-button" disabled={busy} onClick={signOut}>{busy ? '正在退出…' : '退出登录'}</button></> : <button className="account-button" disabled={!ready} onClick={openAccount}>{ready ? '登录 / 创建账号' : '正在读取账号…'}</button>}
+      <span className="account-status" role="status">{headerMessage || sessionError}</span>
       <dialog className="account-dialog" ref={dialogRef} aria-labelledby="account-title" onCancel={(event) => { if (busyRef.current) event.preventDefault() }} onClose={clearPasswords} onClick={(event) => { if (event.target === event.currentTarget && !busyRef.current) event.currentTarget.close() }}>
         <div className="detail-top"><span className="eyebrow">YOUR LITTLE CORNER</span><button type="button" className="close-button" aria-label="关闭账号窗口" disabled={busy} onClick={() => dialogRef.current.close()}>×</button></div>
         <h2 id="account-title">{mode === 'signup' ? '给日常，一个名字' : '欢迎回来'}</h2>
@@ -155,7 +130,7 @@ export default function Account() {
           {message && <p className="auth-success" role="status">{message}</p>}
           <button type="submit" className="add-button auth-submit" disabled={busy}>{busy ? '请稍候…' : mode === 'signup' ? '创建我的账号' : '登录 Spendary'}</button>
         </form>
-        <p className="account-note">消费仍只保存在此浏览器，各账号共用，不会上传。</p>
+        <p className="account-note">登录后，消费记录保存在你的账号中，可跨浏览器读取。</p>
       </dialog>
     </div>
   )
