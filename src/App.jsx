@@ -118,6 +118,12 @@ function Diary({ user, ready, day }) {
 }
 
 function App() {
+  const [hasLegacyRecords] = useState(() => {
+    try {
+      const legacy = JSON.parse(localStorage.getItem('spendary.expenses.v1') || '[]')
+      return Array.isArray(legacy) && legacy.length > 0
+    } catch { return false }
+  })
   const { user, ready } = useAuth()
   const [now, setNow] = useState(() => new Date())
   useEffect(() => {
@@ -125,7 +131,7 @@ function App() {
     return () => clearInterval(timer)
   }, [])
   const day = dayKey(now)
-  return <div className="app-shell"><header className="site-header"><a className="brand" href="#" aria-label="Spendary 首页"><span className="brand-mark" aria-hidden="true"><i /><i /><i /></span>Spendary<span className="brand-period">.</span></a><span className="header-note">把日常，记成风景</span><Account /></header><Diary key={`${user?.id || 'guest'}:${day}`} user={user} ready={ready} day={day} /></div>
+  return <div className="app-shell"><header className="site-header"><a className="brand" href="#" aria-label="Spendary 首页"><span className="brand-mark" aria-hidden="true"><i /><i /><i /></span>Spendary<span className="brand-period">.</span></a><span className="header-note">把日常，记成风景</span><Account /></header>{hasLegacyRecords && <p className="legacy-note">此浏览器的旧版消费仍保留在本地，尚未导入云端账号。</p>}<Diary key={`${user?.id || 'guest'}:${day}`} user={user} ready={ready} day={day} /></div>
 }
 
 export default App
